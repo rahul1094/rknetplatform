@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RKNET - UGC NET Preparation</title>
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+
+    <!-- React Router -->
+    <script src="https://unpkg.com/@remix-run/router@1.15.3/dist/router.umd.min.js"></script>
+    <script src="https://unpkg.com/react-router@6.22.3/dist/umd/react-router.production.min.js"></script>
+    <script src="https://unpkg.com/react-router-dom@6.22.3/dist/umd/react-router-dom.production.min.js"></script>
+
+    <!-- Ant Design & Icons -->
+    <script src="https://unpkg.com/dayjs/dayjs.min.js"></script>
+    <script src="https://unpkg.com/antd@5.16.4/dist/antd.min.js"></script>
+    <script src="https://unpkg.com/@ant-design/icons@5.3.6/dist/index.umd.js"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primaryBlue: '#003A70'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        html.dark body {
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+
+        html.dark .bg-white {
+            background-color: #1e293b !important;
+        }
+
+        html.dark .bg-\[\#f8fafc\] {
+            background-color: #0f172a !important;
+        }
+
+        html.dark .text-\[\#003A70\] {
+            color: #93c5fd !important;
+        }
+
+        html.dark .bg-\[\#003A70\] {
+            background-color: #3b82f6 !important;
+        }
+
+        html.dark .border-\[\#003A70\] {
+            border-color: #3b82f6 !important;
+        }
+
+        html.dark .border-gray-200 {
+            border-color: #334155 !important;
+        }
+
+        html.dark .text-gray-600,
+        html.dark .text-gray-500 {
+            color: #94a3b8 !important;
+        }
+
+        html.dark .text-gray-800,
+        html.dark .text-gray-700 {
+            color: #f1f5f9 !important;
+        }
+
+        html.dark .ant-btn-primary {
+            background-color: #3b82f6 !important;
+        }
+
+        html.dark .ant-btn-primary:hover {
+            background-color: #60a5fa !important;
+        }
+
+        html.dark .bg-blue-50,
+        html.dark [class*="bg-blue-50/"] {
+            background-color: #1e3a8a !important;
+        }
+
+        html.dark .bg-gray-50,
+        html.dark .bg-gray-100 {
+            background-color: #1e293b !important;
+        }
+
+        html.dark .ant-card,
+        html.dark .ant-layout-header,
+        html.dark .ant-layout-sider,
+        html.dark .ant-layout-content {
+            background-color: transparent !important;
+        }
+
+        html.dark .ant-card-head {
+            border-bottom-color: #334155 !important;
+            color: #e2e8f0 !important;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .ant-btn-primary {
+            background-color: #003A70 !important;
+        }
+
+        .ant-btn-primary:hover {
+            background-color: #002b5e !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, createContext, useContext } = React;
+        const { HashRouter, Routes, Route, Link, useNavigate, useLocation, Navigate } = window.ReactRouterDOM;
+        const { Layout, Menu, Button, Dropdown, Typography, Space, Row, Col, Card, Form, Input, Progress, Tag, Divider, Radio, Avatar, Modal, ConfigProvider, theme } = antd;
+        const { Header, Content, Sider } = Layout;
+        const { Title, Paragraph, Text } = Typography;
+        const { UserOutlined, LockOutlined, MailOutlined, BookOutlined, AimOutlined, CheckCircleOutlined, RightOutlined, ExportOutlined, ClockCircleOutlined, ExclamationCircleOutlined, PlayCircleOutlined, DownloadOutlined, FileTextOutlined } = icons;
+
+        // --- THEME CONTEXT ---
+        const ThemeContext = createContext(undefined);
+
+        function ThemeProvider({ children }) {
+            const [isDarkMode, setIsDarkMode] = useState(false);
+
+            useEffect(() => {
+                if (isDarkMode) {
+                    document.documentElement.classList.add('dark');
+                    document.body.style.backgroundColor = '#0f172a';
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    document.body.style.backgroundColor = '#f8fafc';
+                }
+            }, [isDarkMode]);
+
+            const toggleTheme = () => setIsDarkMode(prev => !prev);
+
+            return (
+                <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
+                    {children}
+                </ThemeContext.Provider>
+            );
+        }
+
+        function useTheme() {
+            return useContext(ThemeContext);
+        }
+
+        // --- AUTH CONTEXT ---
+        const AuthContext = createContext(undefined);
+
+        function AuthProvider({ children }) {
+            const [isAuthenticated, setIsAuthenticated] = useState(false);
+            const [user, setUser] = useState(null);
+
+            const login = () => {
+                setIsAuthenticated(true);
+                setUser({ name: 'Aspirant', email: 'student@rknet.com' });
+            };
+
+            const logout = () => {
+                setIsAuthenticated(false);
+                setUser(null);
+            };
+
+            return (
+                <AuthContext.Provider value={{ isAuthenticated, login, logout, user }}>
+                    {children}
+                </AuthContext.Provider>
+            );
+        }
+
+        function useAuth() {
+            const context = useContext(AuthContext);
+            if (context === undefined) {
+                throw new Error('useAuth must be used within an AuthProvider');
+            }
+            return context;
+        }
+
+        // --- PROTECTED ROUTE ---
+        function ProtectedRoute({ children }) {
+            const { isAuthenticated } = useAuth();
+            const location = useLocation();
+
+            if (!isAuthenticated) {
+                return <Navigate to="/login" state={{ from: location }} replace />;
+            }
+            return children;
+        }
+
+        // --- NAVBAR ---
+        function Navbar() {
+            const { isAuthenticated, logout, user } = useAuth();
+            const { isDarkMode, toggleTheme } = useTheme();
+            const navigate = useNavigate();
+            const location = useLocation();
+
+            const handleLogout = () => {
+                logout();
+                navigate('/');
+            };
+
+            const userMenu = {
+                items: [
+                    {
+                        key: 'profile',
+                        label: 'My Profile',
+                        icon: <UserOutlined />,
+                    },
+                    {
+                        key: 'logout',
+                        label: 'Log Out',
+                        icon: <ExportOutlined />,
+                        onClick: handleLogout,
+                    },
+                ],
+            };
+
+            return (
+                <Header className="sticky top-0 z-50 flex items-center justify-between px-6 bg-white border-b border-gray-200" style={{ lineHeight: 'unset', height: '64px' }}>
+                    <div className="flex items-center gap-8 h-full">
+                        <Link to="/" className="flex items-center gap-2 text-[#003A70] hover:text-[#002b5e] no-underline">
+                            <BookOutlined style={{ fontSize: '28px', color: '#003A70' }} />
+                            <span className="text-2xl font-bold tracking-tight">RKNET</span>
+                        </Link>
+
+                        <nav className="hidden md:flex gap-6 h-full items-center">
+                            <Link to="/paper-1" className={`text-base font-medium no-underline ${location.pathname === '/paper-1' ? 'text-[#003A70]' : 'text-gray-600 hover:text-[#003A70]'}`}>
+                                Paper 1
+                            </Link>
+                            <Link to="/paper-2" className={`text-base font-medium no-underline ${location.pathname === '/paper-2' ? 'text-[#003A70]' : 'text-gray-600 hover:text-[#003A70]'}`}>
+                                Paper 2
+                            </Link>
+                            <Link to="/dashboard" className={`text-base font-medium no-underline ${location.pathname.startsWith('/dashboard') || location.pathname.startsWith('/test') ? 'text-[#003A70]' : 'text-gray-600 hover:text-[#003A70]'}`}>
+                                Free Mock Test
+                            </Link>
+                        </nav>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                        <Button
+                            type="text"
+                            onClick={toggleTheme}
+                            className={`flex items-center justify-center text-lg ${isDarkMode ? 'text-yellow-400' : 'text-gray-600 hover:text-[#003A70]'}`}
+                            style={{ padding: '4px 8px' }}
+                        >
+                            {isDarkMode ? '☀️' : '🌙'}
+                        </Button>
+                        {isAuthenticated ? (
+                            <React.Fragment>
+                                <Link to="/dashboard">
+                                    <Button type="default" className="border-[#003A70] text-[#003A70]">
+                                        Dashboard
+                                    </Button>
+                                </Link>
+                                <Dropdown menu={userMenu} placement="bottomRight">
+                                    <div className="flex items-center gap-2 cursor-pointer text-gray-700 hover:text-[#003A70]">
+                                        <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-[#003A70] font-bold">
+                                            {user?.name.charAt(0)}
+                                        </div>
+                                    </div>
+                                </Dropdown>
+                            </React.Fragment>
+                        ) : (
+                            <React.Fragment>
+                                <Link to="/login">
+                                    <Button type="text" className="font-medium text-gray-600 hover:text-[#003A70]">
+                                        Log In
+                                    </Button>
+                                </Link>
+                                <Link to="/login">
+                                    <Button type="primary" className="font-medium h-9 px-6 bg-[#003A70]">
+                                        Sign Up
+                                    </Button>
+                                </Link>
+                            </React.Fragment>
+                        )}
+                    </div>
+                </Header>
+            );
+        }
+
+        // --- HOME ---
+        function Home() {
+            return (
+                <div className="flex flex-col min-h-screen">
+                    <section className="bg-white border-b border-gray-200 py-20 px-6 sm:px-12 lg:px-24">
+                        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-12">
+                            <div className="flex-1 space-y-8">
+                                <Title level={1} className="text-[#003A70] !mb-0 font-bold text-4xl sm:text-5xl lg:text-6xl leading-tight">
+                                    Master UGC NET with <br />
+                                    <span className="text-[#002b5e]">Professional Precision</span>
+                                </Title>
+                                <Paragraph className="text-lg text-gray-600 max-w-xl">
+                                    RKNET provides an enterprise-grade learning platform specifically designed for UGC NET aspirants. Access comprehensive study materials for Paper 1 & 2, and practice with our authentic NTA-style mock tests.
+                                </Paragraph>
+                                <Space size="large" className="pt-4">
+                                    <Link to="/login">
+                                        <Button type="primary" size="large" className="bg-[#003A70] h-12 px-8 text-base font-semibold shadow-md flex items-center gap-2">
+                                            Start Learning <RightOutlined />
+                                        </Button>
+                                    </Link>
+                                    <Link to="/login">
+                                        <Button size="large" className="h-12 px-8 text-base font-semibold border-[#003A70] text-[#003A70] hover:bg-blue-50 flex items-center gap-2">
+                                            Take Free Test <AimOutlined />
+                                        </Button>
+                                    </Link>
+                                </Space>
+                            </div>
+
+                            <div className="flex-1 w-full flex justify-center">
+                                <div className="relative w-full max-w-md aspect-square bg-gradient-to-tr from-blue-50 to-white rounded-2xl border border-gray-200 shadow-xl p-8 flex flex-col gap-4">
+                                    <div className="h-8 w-1/3 bg-gray-200 rounded-md mb-4"></div>
+                                    <div className="flex gap-4 mb-4">
+                                        <div className="h-24 flex-1 bg-white border border-gray-100 rounded-xl shadow-sm"></div>
+                                        <div className="h-24 flex-1 bg-[#003A70] rounded-xl shadow-md opacity-90"></div>
+                                    </div>
+                                    <div className="space-y-3">
+                                        <div className="h-4 w-full bg-gray-100 rounded"></div>
+                                        <div className="h-4 w-5/6 bg-gray-100 rounded"></div>
+                                        <div className="h-4 w-4/6 bg-gray-100 rounded"></div>
+                                    </div>
+
+                                    <div className="absolute -bottom-6 -left-6 bg-white p-4 rounded-xl shadow-lg border border-gray-100 flex items-center gap-3">
+                                        <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+                                            <CheckCircleOutlined style={{ fontSize: '20px' }} />
+                                        </div>
+                                        <div>
+                                            <Text strong className="block text-sm">Mock Test Score</Text>
+                                            <Text type="secondary" className="text-xs">Paper 1: 85/100</Text>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section className="bg-[#f8fafc] py-20 px-6 sm:px-12 lg:px-24">
+                        <div className="max-w-7xl mx-auto space-y-16">
+                            <div className="text-center max-w-3xl mx-auto space-y-4">
+                                <Title level={2} className="text-[#003A70]">The "Consulting-Style" Approach to Learning</Title>
+                                <Paragraph className="text-gray-600 text-base">
+                                    We apply the rigorous analytical frameworks of top consulting firms to UGC NET preparation, ensuring maximum efficiency and highest probability of success.
+                                </Paragraph>
+                            </div>
+
+                            <Row gutter={[32, 32]}>
+                                <Col xs={24} md={8}>
+                                    <Card className="h-full border-gray-200 hover:shadow-lg transition-shadow" bodyStyle={{ padding: '32px' }}>
+                                        <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center text-[#003A70] mb-6 text-xl">
+                                            <BookOutlined />
+                                        </div>
+                                        <Title level={4} className="mb-3">Structured Curriculum</Title>
+                                        <Paragraph className="text-gray-500 text-sm">
+                                            Complete syllabus coverage for Paper 1 & 2 broken down into manageable, highly-focused modules.
+                                        </Paragraph>
+                                    </Card>
+                                </Col>
+                                <Col xs={24} md={8}>
+                                    <Card className="h-full border-gray-200 hover:shadow-lg transition-shadow" bodyStyle={{ padding: '32px' }}>
+                                        <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center text-[#003A70] mb-6 text-xl">
+                                            <AimOutlined />
+                                        </div>
+                                        <Title level={4} className="mb-3">NTA-Style Mock Tests</Title>
+                                        <Paragraph className="text-gray-500 text-sm">
+                                            Practice in an environment identical to the actual exam. Familiarize yourself with the interface and manage your time effectively.
+                                        </Paragraph>
+                                    </Card>
+                                </Col>
+                                <Col xs={24} md={8}>
+                                    <Card className="h-full border-gray-200 hover:shadow-lg transition-shadow" bodyStyle={{ padding: '32px' }}>
+                                        <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center text-[#003A70] mb-6 text-xl">
+                                            <CheckCircleOutlined />
+                                        </div>
+                                        <Title level={4} className="mb-3">PYQ Archive Validation</Title>
+                                        <Paragraph className="text-gray-500 text-sm">
+                                            Extensive repository of Previous Year Questions with detailed analytical solutions to identify examiner patterns.
+                                        </Paragraph>
+                                    </Card>
+                                </Col>
+                            </Row>
+                        </div>
+                    </section>
+                </div>
+            );
+        }
+
+        // --- LOGIN ---
+        function Login() {
+            const [isLogin, setIsLogin] = useState(true);
+            const { login } = useAuth();
+            const navigate = useNavigate();
+            const location = useLocation();
+
+            const from = location.state?.from?.pathname || '/dashboard';
+
+            const onFinish = (values) => {
+                login();
+                navigate(from, { replace: true });
+            };
+
+            return (
+                <Content className="flex min-h-[calc(100vh-64px)] bg-[#f8fafc] items-center justify-center px-4 py-12">
+                    <div className="w-full max-w-md bg-white rounded-xl shadow-lg border border-gray-200 p-8 sm:p-10">
+                        <div className="flex flex-col items-center mb-8">
+                            <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-[#003A70] mb-4 text-xl">
+                                <BookOutlined />
+                            </div>
+                            <Title level={3} className="!mb-1 text-[#003A70]">
+                                {isLogin ? 'Welcome Back' : 'Create an Account'}
+                            </Title>
+                            <Text type="secondary">
+                                {isLogin ? 'Log in to access your dashboard' : 'Sign up to start your UGC NET journey'}
+                            </Text>
+                        </div>
+
+                        <Form
+                            name="auth_form"
+                            className="w-full"
+                            initialValues={{ remember: true }}
+                            onFinish={onFinish}
+                            layout="vertical"
+                            size="large"
+                        >
+                            {!isLogin && (
+                                <Form.Item
+                                    name="name"
+                                    rules={[{ required: true, message: 'Please input your Name!' }]}
+                                >
+                                    <Input prefix={<UserOutlined className="text-gray-400" />} placeholder="Full Name" />
+                                </Form.Item>
+                            )}
+
+                            <Form.Item
+                                name="email"
+                                rules={[
+                                    { required: true, message: 'Please input your Email!' },
+                                    { type: 'email', message: 'Please enter a valid email!' }
+                                ]}
+                            >
+                                <Input prefix={<MailOutlined className="text-gray-400" />} placeholder="Email Address" />
+                            </Form.Item>
+
+                            <Form.Item
+                                name="password"
+                                rules={[{ required: true, message: 'Please input your Password!' }]}
+                            >
+                                <Input.Password
+                                    prefix={<LockOutlined className="text-gray-400" />}
+                                    placeholder="Password"
+                                />
+                            </Form.Item>
+
+                            <Form.Item className="mt-6 mb-4">
+                                <Button type="primary" htmlType="submit" className="w-full h-12 bg-[#003A70] font-medium text-base">
+                                    {isLogin ? 'Log In' : 'Sign Up'}
+                                </Button>
+                            </Form.Item>
+
+                            <div className="text-center">
+                                <Text type="secondary" className="text-sm">
+                                    {isLogin ? "Don't have an account? " : "Already have an account? "}
+                                    <button
+                                        type="button"
+                                        className="text-[#003A70] font-medium hover:underline bg-transparent border-none cursor-pointer p-0"
+                                        onClick={() => setIsLogin(!isLogin)}
+                                    >
+                                        {isLogin ? 'Sign up' : 'Log in'}
+                                    </button>
+                                </Text>
+                            </div>
+                        </Form>
+                    </div>
+                </Content>
+            );
+        }
+
+        // --- DASHBOARD ---
+        function Dashboard() {
+            const { user } = useAuth();
+            return (
+                <Content className="bg-[#f8fafc] min-h-[calc(100vh-64px)] py-8 px-4 sm:px-8 lg:px-12">
+                    <div className="max-w-7xl mx-auto space-y-8">
+                        <div>
+                            <Title level={2} className="!mb-1 text-[#003A70]">Welcome back, {user?.name}</Title>
+                            <Text className="text-gray-500">Pick up right where you left off in your UGC NET preparation.</Text>
+                        </div>
+
+                        <Row gutter={[24, 24]}>
+                            <Col xs={24} lg={16} className="space-y-6">
+                                <Title level={4} className="!mb-0 text-gray-800">Your Study Modules</Title>
+
+                                <Card className="w-full shadow-sm hover:shadow-md transition-shadow border-gray-200" bodyStyle={{ padding: 0 }}>
+                                    <div className="flex flex-col sm:flex-row">
+                                        <div className="bg-blue-50 p-6 flex flex-col items-center justify-center border-b sm:border-b-0 sm:border-r border-gray-200 min-w-[140px]">
+                                            <BookOutlined className="text-[#003A70] mb-2" style={{ fontSize: '32px' }} />
+                                            <Text strong className="text-[#003A70]">Paper 1</Text>
+                                            <Text type="secondary" className="text-xs">General</Text>
+                                        </div>
+                                        <div className="p-6 flex-1 flex flex-col justify-between">
+                                            <div>
+                                                <div className="flex justify-between items-start mb-2">
+                                                    <Title level={5} className="!mb-0">Teaching & Research Aptitude</Title>
+                                                    <Tag color="processing">In Progress</Tag>
+                                                </div>
+                                                <Paragraph className="text-gray-500 text-sm mb-4">
+                                                    Next up: Logical Reasoning - Understanding the structure of arguments.
+                                                </Paragraph>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <div className="flex justify-between text-xs text-gray-500">
+                                                    <span>Progress: 45%</span>
+                                                    <span>18/40 Lessons Complete</span>
+                                                </div>
+                                                <Progress percent={45} strokeColor="#003A70" showInfo={false} />
+                                            </div>
+                                            <div className="mt-4 flex gap-3">
+                                                <Button type="primary" className="bg-[#003A70] flex-1 sm:flex-none">Continue Learning</Button>
+                                                <Button className="flex-1 sm:flex-none flex items-center justify-center gap-2">
+                                                    <DownloadOutlined /> Syllabus PDF
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </Card>
+
+                                <Card className="w-full shadow-sm hover:shadow-md transition-shadow border-gray-200" bodyStyle={{ padding: 0 }}>
+                                    <div className="flex flex-col sm:flex-row">
+                                        <div className="bg-gray-50 p-6 flex flex-col items-center justify-center border-b sm:border-b-0 sm:border-r border-gray-200 min-w-[140px]">
+                                            <FileTextOutlined className="text-gray-600 mb-2" style={{ fontSize: '32px' }} />
+                                            <Text strong className="text-gray-700">Paper 2</Text>
+                                            <Text type="secondary" className="text-xs">Management</Text>
+                                        </div>
+                                        <div className="p-6 flex-1 flex flex-col justify-between">
+                                            <div>
+                                                <div className="flex justify-between items-start mb-2">
+                                                    <Title level={5} className="!mb-0">Management Fundamentals</Title>
+                                                    <Tag>Not Started</Tag>
+                                                </div>
+                                                <Paragraph className="text-gray-500 text-sm mb-4">
+                                                    Get started with Organizational Behavior and Human Resource Management.
+                                                </Paragraph>
+                                            </div>
+                                            <div className="mt-4">
+                                                <Button type="default" className="border-[#003A70] text-[#003A70]">Start Module</Button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </Card>
+
+                                <Card className="w-full shadow-sm hover:shadow-md transition-shadow border-gray-200" bodyStyle={{ padding: 0 }}>
+                                    <div className="flex flex-col sm:flex-row">
+                                        <div className="bg-blue-50/50 p-6 flex flex-col items-center justify-center border-b sm:border-b-0 sm:border-r border-gray-200 min-w-[140px]">
+                                            <AimOutlined className="text-[#003A70] mb-2" style={{ fontSize: '32px' }} />
+                                            <Text strong className="text-center">PYQ Archive</Text>
+                                        </div>
+                                        <div className="p-6 flex-1 flex flex-col justify-between">
+                                            <div>
+                                                <Title level={5} className="!mb-2">Previous Year Questions</Title>
+                                                <Paragraph className="text-gray-500 text-sm mb-4">
+                                                    Access and practice chapter-wise past papers from 2014 to 2023 with detailed solutions.
+                                                </Paragraph>
+                                            </div>
+                                            <div className="mt-2">
+                                                <Button type="default" className="flex items-center gap-1">Browse Archive <RightOutlined /></Button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </Card>
+                            </Col>
+
+                            <Col xs={24} lg={8} className="space-y-6">
+                                <Title level={4} className="!mb-0 text-gray-800">Mock Tests</Title>
+
+                                <Card className="w-full shadow-sm border-blue-100 bg-blue-50/30">
+                                    <div className="text-center mb-6">
+                                        <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm border border-blue-100 text-[#003A70]">
+                                            <ClockCircleOutlined style={{ fontSize: '32px' }} />
+                                        </div>
+                                        <Title level={4} className="text-[#003A70] !mb-1">All India Free Mock Test</Title>
+                                        <Text type="secondary" className="text-sm border-b border-gray-200 pb-4 inline-block">NTA UGC NET Exam Pattern</Text>
+                                    </div>
+
+                                    <div className="space-y-3 mb-6">
+                                        <div className="flex justify-between items-center text-sm">
+                                            <Text className="text-gray-600">Total Questions:</Text>
+                                            <Text strong>150 (Paper 1 + 2)</Text>
+                                        </div>
+                                        <div className="flex justify-between items-center text-sm">
+                                            <Text className="text-gray-600">Total Marks:</Text>
+                                            <Text strong>300</Text>
+                                        </div>
+                                        <div className="flex justify-between items-center text-sm">
+                                            <Text className="text-gray-600">Duration:</Text>
+                                            <Text strong>180 Minutes</Text>
+                                        </div>
+                                    </div>
+
+                                    <Link to="/test/nta-free-mock-1">
+                                        <Button type="primary" size="large" className="w-full bg-[#003A70] h-12 flex items-center justify-center gap-2 text-base font-medium shadow-md">
+                                            <PlayCircleOutlined /> Start Test Now
+                                        </Button>
+                                    </Link>
+                                </Card>
+
+                                <Card title="Performance Analytics" size="small" className="shadow-sm border-gray-200">
+                                    <div className="text-center py-8">
+                                        <Text type="secondary" className="italic">
+                                            Take a mock test to generate your performance analytics.
+                                        </Text>
+                                    </div>
+                                </Card>
+                            </Col>
+                        </Row>
+                    </div>
+                </Content>
+            );
+        }
+
+        // --- MOCK TEST ---
+        const mockQuestions = Array.from({ length: 50 }).map((_, i) => ({
+            id: i + 1,
+            text: `Q${i + 1}. Which of the following is a non-probability sampling method?`,
+            options: [
+                'Simple Random Sampling',
+                'Stratified Sampling',
+                'Quota Sampling',
+                'Cluster Sampling'
+            ]
+        }));
+
+        function MockTest() {
+            const navigate = useNavigate();
+            const [currentQuestion, setCurrentQuestion] = useState(1);
+            const [timeLeft, setTimeLeft] = useState(180 * 60);
+
+            const [questionStatus, setQuestionStatus] = useState({});
+            const [answers, setAnswers] = useState({});
+            const [selectedOption, setSelectedOption] = useState(null);
+
+            useEffect(() => {
+                const initialStatus = {};
+                mockQuestions.forEach(q => { initialStatus[q.id] = 'not_visited'; });
+                initialStatus[1] = 'not_answered';
+                setQuestionStatus(initialStatus);
+            }, []);
+
+            useEffect(() => {
+                setSelectedOption(answers[currentQuestion] ?? null);
+                if (questionStatus[currentQuestion] === 'not_visited') {
+                    setQuestionStatus(prev => ({ ...prev, [currentQuestion]: 'not_answered' }));
+                }
+            }, [currentQuestion, answers]);
+
+            useEffect(() => {
+                if (timeLeft <= 0) {
+                    navigate('/dashboard');
+                    return;
+                }
+                const timer = setInterval(() => {
+                    setTimeLeft(prev => prev - 1);
+                }, 1000);
+                return () => clearInterval(timer);
+            }, [timeLeft, navigate]);
+
+            const formatTime = (seconds) => {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = seconds % 60;
+                return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            };
+
+            const currentQDetails = mockQuestions[currentQuestion - 1];
+
+            const handleSaveAndNext = () => {
+                if (selectedOption !== null) {
+                    setAnswers(prev => ({ ...prev, [currentQuestion]: selectedOption }));
+                    setQuestionStatus(prev => ({ ...prev, [currentQuestion]: 'answered' }));
+                } else {
+                    setQuestionStatus(prev => ({ ...prev, [currentQuestion]: 'not_answered' }));
+                }
+                if (currentQuestion < mockQuestions.length) setCurrentQuestion(prev => prev + 1);
+            };
+
+            const handleClearResponse = () => {
+                setSelectedOption(null);
+                const newAnswers = { ...answers };
+                delete newAnswers[currentQuestion];
+                setAnswers(newAnswers);
+                setQuestionStatus(prev => ({ ...prev, [currentQuestion]: 'not_answered' }));
+            };
+
+            const handleMarkForReviewAndNext = () => {
+                if (selectedOption !== null) {
+                    setAnswers(prev => ({ ...prev, [currentQuestion]: selectedOption }));
+                    setQuestionStatus(prev => ({ ...prev, [currentQuestion]: 'answered_and_marked' }));
+                } else {
+                    setQuestionStatus(prev => ({ ...prev, [currentQuestion]: 'marked_for_review' }));
+                }
+                if (currentQuestion < mockQuestions.length) setCurrentQuestion(prev => prev + 1);
+            };
+
+            const handleSubmit = () => {
+                Modal.confirm({
+                    title: 'Submit Test',
+                    icon: <ExclamationCircleOutlined />,
+                    content: 'Are you sure you want to submit the test? You cannot make changes after submission.',
+                    okText: 'Yes, Submit',
+                    cancelText: 'Cancel',
+                    onOk() {
+                        navigate('/dashboard');
+                    },
+                    okButtonProps: { className: "bg-[#003A70]" }
+                });
+            };
+
+            const counts = {
+                answered: Object.values(questionStatus).filter(s => s === 'answered').length,
+                notAnswered: Object.values(questionStatus).filter(s => s === 'not_answered').length,
+                notVisited: Object.values(questionStatus).filter(s => s === 'not_visited').length,
+                markedForReview: Object.values(questionStatus).filter(s => s === 'marked_for_review').length,
+                answeredAndMarked: Object.values(questionStatus).filter(s => s === 'answered_and_marked').length,
+            };
+
+            const getPaletteClass = (status) => {
+                const base = "w-10 h-10 flex items-center justify-center font-bold cursor-pointer text-sm mb-2 rounded-sm transform transition-transform hover:scale-105";
+                switch (status) {
+                    case 'answered': return `${base} bg-green-500 text-white`;
+                    case 'not_answered': return `${base} bg-red-500 text-white`;
+                    case 'not_visited': return `${base} bg-gray-200 text-gray-600 border border-gray-300`;
+                    case 'marked_for_review': return `${base} bg-purple-500 text-white rounded-full`;
+                    case 'answered_and_marked': return `${base} bg-purple-500 text-white rounded-full relative after:content-[''] after:w-2 after:h-2 after:bg-green-500 after:rounded-full after:absolute after:-bottom-1 after:-right-1`;
+                    default: return `${base} bg-gray-200`;
+                }
+            };
+
+            return (
+                <Layout className="min-h-screen bg-gray-50 flex flex-col">
+                    <Header className="bg-[#4d6b8c] h-16 px-4 flex items-center justify-between shadow-md">
+                        <div className="text-white">
+                            <Title level={4} className="!text-white !m-0 !font-semibold tracking-wide">UGC NET EXAM</Title>
+                        </div>
+                        <div className="flex items-center gap-6">
+                            <div className="text-white text-lg font-mono font-bold flex items-center gap-2 bg-[#2d4b6c] px-4 py-1 rounded">
+                                <ClockCircleOutlined /> Time Left: {formatTime(timeLeft)}
+                            </div>
+                            <div className="flex items-center gap-2 text-white bg-[#2d4b6c] px-3 py-1 rounded">
+                                <Avatar size="small" icon={<UserOutlined />} className="bg-white text-[#4d6b8c]" />
+                                <span className="font-medium hidden sm:inline">Aspirant Name</span>
+                            </div>
+                        </div>
+                    </Header>
+
+                    <div className="flex flex-1 flex-col lg:flex-row overflow-hidden">
+                        <Content className="flex-1 flex flex-col bg-white border-r border-gray-200 overflow-y-auto">
+                            <div className="bg-gray-100 border-b border-gray-200 px-6 py-2 flex items-center font-medium shadow-inner">
+                                <div className="bg-[#4d6b8c] text-white px-4 py-1 rounded-sm text-sm cursor-pointer shadow-sm">
+                                    Paper 1
+                                </div>
+                            </div>
+
+                            <div className="flex-1 p-6 md:p-8 overflow-y-auto">
+                                <div className="flex justify-between border-b border-gray-200 pb-4 mb-6">
+                                    <Text className="text-lg font-bold">Question No. {currentQuestion}</Text>
+                                    <Text className="text-gray-500 font-medium">Paper 1</Text>
+                                </div>
+
+                                <div className="text-lg text-gray-800 mb-8 max-w-4xl" dangerouslySetInnerHTML={{ __html: currentQDetails.text }} />
+
+                                <div className="mt-8 pl-4">
+                                    <Radio.Group
+                                        onChange={(e) => setSelectedOption(e.target.value)}
+                                        value={selectedOption}
+                                        className="flex flex-col gap-4 w-full"
+                                    >
+                                        {currentQDetails.options.map((option, index) => (
+                                            <Radio key={index} value={index} className="flex items-center text-base p-1">
+                                                <span className="ml-2">{option}</span>
+                                            </Radio>
+                                        ))}
+                                    </Radio.Group>
+                                </div>
+                            </div>
+
+                            <div className="border-t border-gray-200 bg-gray-50 p-4 md:px-8 flex flex-wrap gap-3 justify-between shadow-inner">
+                                <Space className="flex-wrap">
+                                    <Button size="large" onClick={handleSaveAndNext} className="bg-green-600 border-green-600 text-white hover:!text-white hover:!bg-green-700 hover:!border-green-700 font-medium font-sans w-full sm:w-auto">
+                                        Save & Next
+                                    </Button>
+                                    <Button size="large" onClick={handleClearResponse} className="bg-white text-gray-700 font-medium border-gray-300 w-full sm:w-auto">
+                                        Clear Response
+                                    </Button>
+                                    <Button size="large" onClick={handleMarkForReviewAndNext} className="bg-yellow-500 border-yellow-500 text-white hover:!text-white hover:!bg-yellow-600 hover:!border-yellow-600 font-medium font-sans w-full sm:w-auto">
+                                        Save & Mark for Review
+                                    </Button>
+                                </Space>
+                            </div>
+                        </Content>
+
+                        <Sider width={320} theme="light" className="bg-gray-50 border-l border-gray-200 flex flex-col h-full lg:h-auto overflow-y-auto w-full lg:w-[320px] max-w-full">
+                            <div className="p-4 border-b border-gray-200 bg-[#eef2f6]">
+                                <Title level={5} className="!mb-4 !text-[#4d6b8c]">Question Palette</Title>
+
+                                <div className="grid grid-cols-2 gap-x-2 gap-y-3 mb-2">
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-8 h-8 rounded-sm bg-gray-200 border border-gray-300 text-gray-600 flex items-center justify-center font-bold text-xs">{counts.notVisited}</div>
+                                        <span className="text-xs text-gray-700 font-medium leading-tight">Not Visited</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-8 h-8 rounded-sm bg-red-500 text-white flex items-center justify-center font-bold text-xs shadow-inner shadow-red-700/50">{counts.notAnswered}</div>
+                                        <span className="text-xs text-gray-700 font-medium leading-tight">Not Answered</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-8 h-8 rounded-sm bg-green-500 text-white flex items-center justify-center font-bold text-xs shadow-inner shadow-green-700/50">{counts.answered}</div>
+                                        <span className="text-xs text-gray-700 font-medium leading-tight">Answered</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-8 h-8 rounded-full bg-purple-500 text-white flex items-center justify-center font-bold text-xs shadow-inner shadow-purple-700/50">{counts.markedForReview}</div>
+                                        <span className="text-xs text-gray-700 font-medium leading-tight">Marked for Review</span>
+                                    </div>
+                                    <div className="flex items-center gap-2 col-span-2 mt-1">
+                                        <div className="w-8 h-8 rounded-full bg-purple-500 text-white flex items-center justify-center font-bold text-xs relative after:content-[''] after:w-2 after:h-2 after:bg-green-500 after:rounded-full after:absolute after:-bottom-1 after:-right-1 border border-purple-600">{counts.answeredAndMarked}</div>
+                                        <span className="text-xs text-gray-700 font-medium leading-tight">Answered & Marked for Review</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="flex-1 p-4 bg-white overflow-y-auto min-h-[250px]">
+                                <div className="flex flex-wrap gap-2 justify-start">
+                                    {mockQuestions.map((q) => (
+                                        <div
+                                            key={q.id}
+                                            className={getPaletteClass(questionStatus[q.id] || 'not_visited')}
+                                            onClick={() => setCurrentQuestion(q.id)}
+                                        >
+                                            {q.id}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="p-4 border-t border-gray-200 bg-gray-50 flex justify-center">
+                                <Button type="primary" size="large" danger onClick={handleSubmit} className="w-full font-bold h-12 text-base tracking-wide bg-[#dc3545] hover:bg-[#c82333] border-none shadow-md">
+                                    Submit Test
+                                </Button>
+                            </div>
+                        </Sider>
+                    </div>
+                </Layout>
+            );
+        }
+
+        // --- MAIN APP ---
+        function AppContent() {
+            const location = useLocation();
+            const { isDarkMode } = useTheme();
+            const isTestPage = location.pathname.startsWith('/test');
+
+            return (
+                <ConfigProvider
+                    theme={{
+                        algorithm: isDarkMode ? theme.darkAlgorithm : theme.defaultAlgorithm,
+                        token: {
+                            colorPrimary: isDarkMode ? '#60a5fa' : '#003A70',
+                            fontFamily: "'Inter', sans-serif",
+                            borderRadius: 4,
+                        },
+                    }}
+                >
+                    <div className={`min-h-screen flex flex-col pt-0 ${isDarkMode ? 'bg-[#0f172a]' : 'bg-[#f8fafc]'}`}>
+                        {!isTestPage && <Navbar />}
+                        <main className="flex-grow flex flex-col">
+                            <Routes>
+                                <Route path="/" element={<Home />} />
+                                <Route path="/login" element={<Login />} />
+                                <Route
+                                    path="/dashboard"
+                                    element={
+                                        <ProtectedRoute>
+                                            <Dashboard />
+                                        </ProtectedRoute>
+                                    }
+                                />
+                                <Route
+                                    path="/test/:testId"
+                                    element={
+                                        <ProtectedRoute>
+                                            <MockTest />
+                                        </ProtectedRoute>
+                                    }
+                                />
+                            </Routes>
+                        </main>
+                    </div>
+                </ConfigProvider>
+            );
+        }
+
+        function App() {
+            return (
+                <ThemeProvider>
+                    <AuthProvider>
+                        <HashRouter>
+                            <AppContent />
+                        </HashRouter>
+                    </AuthProvider>
+                </ThemeProvider>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
